@@ -1,6 +1,6 @@
 # YOLOVO 图文多模态目标检测项目
 
-![Version](https://img.shields.io/badge/version-v26.11.30-9a3412)
+![Version](https://img.shields.io/badge/version-v26.12.10-9a3412)
 ![Paradigm](https://img.shields.io/badge/fusion-Image--Text%20Multimodal-1d4ed8)
 ![Backbone](https://img.shields.io/badge/framework-Ultralytics%20Deep%20Refactor-334155)
 [![Homepage](https://img.shields.io/badge/homepage-yolovo.cn-9a3412)](https://yolovo.cn)
@@ -48,7 +48,8 @@
 | **VLM 协同训练** | 在线视觉语言教师协同 | 支持 Florence-2 教师，覆盖四大视觉任务，离线加载教师权重 |
 | **模型压缩** | 知识蒸馏、结构化剪枝 | 输出/特征/联合蒸馏；零注册通道剪枝与剪后微调 |
 | **评估与可视化** | YOLO / COCO 指标、复杂度统计、统一绘图 | 支持 COCO 标准评估（旋转框除外），参数量与 GFLOPs 拆分视觉与文本分段 |
-| **赠送扩展包** | 图图文融合（两路图像 + 文本） | 面向同时购买图文与图图两个项目的用户赠送 |
+| **开放检测与 Grounding** | TVH-BNC 架构、Grounding 短语定位 | 可插拔离线文本塔（MobileCLIP / SigLIP 2）、`TVHSpatialHighlight` + `BNContrastiveHead`（Detect）、Simple/GoldG JSON 联训与逐图短语推理 |
+| **赠送扩展包** | 图图文融合（两路图像 + 文本） | 面向同时购买图文与图图两个项目的用户赠送，支持基础双流与 CRIF 并行语义门控融合 + 前景软掩膜辅助监督 |
 
 ---
 
@@ -104,6 +105,20 @@
 ## 7. 更新日志
 
 > 后续版本更新均在此处按**时间倒序**持续记录。
+
+### 2026 年 12 月 · `v26.12.10`
+
+- **YOLOVO 主线 — TVH-BNC 新架构与 `yolovo-sig-tvh.pt` 权重**：
+  - 接入可插拔离线文本编码器注册表，新增 **SigLIP 2** 离线文本塔支持（沿用与 MobileCLIP 一致的离线分发方式，不随检测权重打包，放入指定编码塔目录即可离线加载）。
+  - 上线 **TVH 空间高亮组件**（`TVHSpatialHighlight`、`TVHSpatialGate`、P3 零额外开销门控）与逐尺度 **`BNContrastiveHead`**（去除 `cv_obj` 与视觉 L2 模长锁死，支持推理期 `1×1` 线性融合）；主线提供精简正式配置 `yolovo11-siglip2-tvh-bnc.yaml` 与 `yolovo11-tvh.yaml`（当前 TVH 先支持 Detect 目标检测，多任务头后续跟进）。
+  - 新增开放检测主推权重 **`yolovo-sig-tvh.pt`**（基于 O365v1 + GoldG 严格零样本训练），同时**保留原 `yolovo11n-coco-full.pt`** 兼容原有 MobileCLIP 生态与四任务模板。
+  - 新增中心高斯 TVH 软掩膜、训练期可丢弃 `aux_o2o` 去重分支、单调 `STAL` 小目标分配与批处理 `MuSGD` 优化器，并修复自定义验证器参数解析问题。
+- **YOLOVO 主线 — Grounding 短语定位数据支持与演示**：
+  - 完整打通 Grounding 短语定位训练、多源同质批次联合训练、验证期短语 AP 评估与逐图多短语推理（`predict(text=[[...], [...]])`），兼容 Simple JSON 与 GoldG/MDETR JSON 格式。
+  - 新增开箱演示脚本 `train_grounding.py`、`predict_grounding.py` 与 `ultralytics/cfg/datasets/grounding_demo.yaml` 模板，同步补充新手指南章节。
+- **图图文扩展包（DLC）更新**：
+  - **CRIF 并行图图文融合**：新增 `CRIFParallelFusion` 与 `ultralytics/dlc/cfg/yolovo11-mm-crif.yaml`，在融合双路图像前先由文本语义直连 P3/P4/P5 并行门控，避免先盲融削弱单模态线索。
+  - **统一 Loss 管理器（前景软掩膜辅助监督）**：新增统一 Loss 管理器，支持 `loss_fg`（`bce / dice / bce_dice / combo / focal / focal_tversky`）与 `aux_fg_gain`，自动衔接 CRIF 前景软掩膜辅助监督并兼容四任务训练器。
 
 ### 2026 年 11 月
 
